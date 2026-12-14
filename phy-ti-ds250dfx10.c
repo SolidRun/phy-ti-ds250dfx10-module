@@ -239,6 +239,7 @@ static int ds250dfx10_phy_set_mode(struct phy *phy, enum phy_mode mode, int subm
 		return -EOPNOTSUPP;
 
 	switch (submode) {
+	case PHY_INTERFACE_MODE_1000BASEX:
 	case PHY_INTERFACE_MODE_SGMII:
 		ds250dfx10_config_1g(priv->client, priv->channel);
 		break;
@@ -257,7 +258,25 @@ static int ds250dfx10_phy_set_mode(struct phy *phy, enum phy_mode mode, int subm
 	return 0;
 }
 
+static int ds250dfx10_phy_validate(struct phy *phy, enum phy_mode mode, int submode,
+				   union phy_configure_opts *opts)
+{
+	if (mode != PHY_MODE_ETHERNET)
+		return -EOPNOTSUPP;
+
+	switch (submode) {
+	case PHY_INTERFACE_MODE_1000BASEX:
+	case PHY_INTERFACE_MODE_SGMII:
+	case PHY_INTERFACE_MODE_10GBASER:
+	case PHY_INTERFACE_MODE_25GBASER:
+		return 0;
+	default:
+		return -EOPNOTSUPP;
+	}
+}
+
 static const struct phy_ops ds250dfx10_phy_ops = {
+	.validate	= ds250dfx10_phy_validate,
 	.set_mode	= ds250dfx10_phy_set_mode,
 	.owner		= THIS_MODULE,
 };
@@ -312,7 +331,7 @@ static int ds250dfx10_probe(struct i2c_client *client)
 		goto no_phys;
 	version = reg;
 
-    // report device id
+	// report device id
 	dev_info(&client->dev, "device id %#04x version %#04x\n", device_id, version);
 
 	switch (device_id) {
